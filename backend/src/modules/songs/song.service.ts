@@ -1,4 +1,4 @@
-import { ObjectId } from "mongodb";
+import { toObjectId } from "../../utils/objectId";
 import { Song } from "../../entities/Song";
 
 export interface SongFilters {
@@ -40,28 +40,28 @@ export class SongService {
   }
 
   async update(id: string, data: Partial<Song>) {
-    const song = await this.repo.findOneBy({ _id: new ObjectId(id) });
+    const song = await this.repo.findOneBy({ _id: toObjectId(id) });
     if (!song) return null;
     return this.repo.save({ ...song, ...data });
   }
 
   // Baja lógica: no borra el documento, solo marca activo = false.
   async softDelete(id: string) {
-    const song = await this.repo.findOneBy({ _id: new ObjectId(id) });
+    const song = await this.repo.findOneBy({ _id: toObjectId(id) });
     if (!song) return null;
     return this.repo.save({ ...song, activo: false });
   }
 
   // Reactivar una canción desactivada
   async restore(id: string) {
-    const song = await this.repo.findOneBy({ _id: new ObjectId(id) });
+    const song = await this.repo.findOneBy({ _id: toObjectId(id) });
     if (!song) return null;
     return this.repo.save({ ...song, activo: true });
   }
 
   // Eliminación definitiva: solo permitida si la canción ya está desactivada.
   async hardDelete(id: string) {
-    const song = await this.repo.findOneBy({ _id: new ObjectId(id) });
+    const song = await this.repo.findOneBy({ _id: toObjectId(id) });
     if (!song) return null;
     if (song.activo) {
       const err: any = new Error("Primero hay que desactivar la canción");

@@ -1,6 +1,6 @@
 import type { Playlist, Song, User } from "./types";
 
-const KEY = "ondas_token";
+const KEY = "flopify_token";
 export const getToken = (): string | null => { try { return localStorage.getItem(KEY); } catch { return null; } };
 export const setToken = (t: string | null) => {
   try { t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY); } catch { /* storage no disponible */ }

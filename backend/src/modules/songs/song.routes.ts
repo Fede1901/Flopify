@@ -8,6 +8,7 @@ import { requireAdmin } from "../../middleware/auth";
 import { upload, UPLOADS_DIR } from "../../middleware/upload";
 import { SongService } from "./song.service";
 import { songSchema, songUpdateSchema } from "./song.validation";
+import { toObjectId } from "../../utils/objectId";
 
 export function songRoutes(repo: MongoRepository<Song>, playlists: MongoRepository<Playlist>) {
   const router = Router();
@@ -32,9 +33,27 @@ export function songRoutes(repo: MongoRepository<Song>, playlists: MongoReposito
     res.status(201).json(await service.create({ ...songSchema.parse(req.body), ...audioField(req) }));
   });
 
-  router.put("/:id", requireAdmin, upload.single("audio"), async (req, res) => {
-    const song = await service.update(req.params.id, { ...songUpdateSchema.parse(req.body), ...audioField(req) });
-    song ? res.json(song) : res.status(404).json(notFound);
+   router.put("/:id", requireAdmin, upload.single("audio"), async (req, res) => {
+    const discardUpload = () => { if (req.file) fs.unlink(req.file.path, () => {}); };
+    try {
+      const data = songUpdateSchema.parse(req.body);
+      // si se sube un audio nuevo, se recuerda el anterior para borrarlo
+      const previous = req.file
+        ? await repo.findOneBy({ _id: toObjectId(req.params.id) } as any)
+        : null;
+      const song = await service.update(req.params.id, { ...data, ...audioField(req) });
+      if (!song) {
+        discardUpload();                       // la canción no existe: no dejar el archivo
+        return res.status(404).json(notFound);
+      }
+      if (previous?.audioUrl) {
+        fs.unlink(path.join(UPLOADS_DIR, path.basename(previous.audioUrl)), () => {});
+      }
+      res.json(song);
+    } catch (e) {
+      discardUpload();                         // validación fallida: no dejar archivos huérfanos
+      throw e;
+    }
   });
 
   // Baja lógica

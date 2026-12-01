@@ -25,7 +25,6 @@ function Library({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [renaming, setRenaming] = useState<{ id: string; nombre: string } | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
-  const [activeView, setActiveView] = useState<"home" | "playlists">("home");
   const [playlistModalSong, setPlaylistModalSong] = useState<Song | null>(null);
   
   const notify = (msg: string, ok = true) => {
@@ -451,11 +450,19 @@ function Library({ user, onLogout }: { user: User; onLogout: () => void }) {
       song={playlistModalSong}
       playlists={playlists}
       onClose={() => setPlaylistModalSong(null)}
-      onSave={async (selectedIds) => {
+       onSave={async (selectedIds) => {
+        const song = playlistModalSong;
         await guard(async () => {
-          for (const plId of selectedIds) {
-            await api.addToPlaylist(plId, playlistModalSong.id);
-          }
+          // playlists que ya tenían la canción
+          const before = playlists
+            .filter((p) => p.songs.some((s) => s.id === song.id))
+            .map((p) => p.id);
+          const toAdd = selectedIds.filter((id) => !before.includes(id));
+          const toRemove = before.filter((id) => !selectedIds.includes(id));
+          await Promise.all([
+            ...toAdd.map((id) => api.addToPlaylist(id, song.id)),
+            ...toRemove.map((id) => api.removeFromPlaylist(id, song.id)),
+          ]);
           await loadPlaylists();
         }, "Playlists actualizadas");
         setPlaylistModalSong(null);

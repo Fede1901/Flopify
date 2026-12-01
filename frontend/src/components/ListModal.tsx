@@ -12,16 +12,10 @@ export default function PlaylistPickerModal({
   onClose: () => void;
   onSave: (selectedIds: string[]) => Promise<void>;
 }) {
-  const initialSelected = useMemo(() => {
-    return playlists
-      .filter((p) => {
-        const list = (p as Playlist & { canciones?: { id: string }[]; songIds?: string[] });
-        if (Array.isArray(list.songIds)) return list.songIds.includes(song.id);
-        if (Array.isArray(list.canciones)) return list.canciones.some((c) => c.id === song.id);
-        return false;
-      })
-      .map((p) => p.id);
-  }, [playlists, song.id]);
+ const initialSelected = useMemo(
+  () => playlists.filter((p) => p.songs.some((s) => s.id === song.id)).map((p) => p.id),
+  [playlists, song.id]
+);
 
   const [selected, setSelected] = useState<string[]>(initialSelected);
   const [saving, setSaving] = useState(false);

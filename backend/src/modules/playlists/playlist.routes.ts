@@ -4,6 +4,7 @@ import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { Playlist } from "../../entities/Playlist";
 import { Song } from "../../entities/Song";
+import { toObjectId } from "../../utils/objectId";
 
 const nameSchema = z.object({ nombre: z.string().trim().min(1, "El nombre es obligatorio").max(60) });
 
@@ -20,7 +21,7 @@ export function playlistRoutes(playlists: MongoRepository<Playlist>, songs: Mong
 
   // Busca la playlist solo si pertenece al usuario: si no, es como si no existiera.
   const mine = (req: Request) =>
-    playlists.findOneBy({ _id: new ObjectId(req.params.id), userId: uid(req) } as any);
+    playlists.findOneBy({ _id: toObjectId(req.params.id), userId: uid(req) } as any);
   const notFound = { error: "Playlist no encontrada" };
 
   router.get("/", async (req, res) => {
