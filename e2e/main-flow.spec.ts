@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 const API = "http://localhost:3000";
 
 test("flujo principal: login, listar, filtrar, reproducir y agregar a playlist", async ({ page, request }) => {
-  // Preparación: usuario nuevo con una playlist propia
+  // Preparación: usuario nuevo con una playlist propia (creados por API)
   const email = `e2e${Date.now()}@test.com`;
   const reg = await request.post(`${API}/auth/register`, { data: { nombre: "E2E", email, password: "clave123" } });
   const { token } = await reg.json();
@@ -31,7 +31,14 @@ test("flujo principal: login, listar, filtrar, reproducir y agregar a playlist",
   await page.getByTestId("player-toggle").click();
   await expect(page.getByTestId("player-state")).toContainText("En pausa");
 
-  // 6. Agregar a la playlist
-  await page.getByTestId("add-select").selectOption({ index: 1 });
+  // 6. Agregar a la playlist desde la ventana modal (marcar y guardar)
+  await page.getByTestId("add-to-playlist-btn").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("checkbox").first().check();
+  await dialog.getByRole("button", { name: "Guardar" }).click();
+  await expect(dialog).toBeHidden();
+
+  // Verificar en la sección de listas de reproducción
+  await page.getByRole("button", { name: /^Listas de Reproducción/ }).click();
   await expect(page.getByTestId("playlist-song").first()).toContainText("Sol de verano");
 });
